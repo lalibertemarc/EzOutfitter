@@ -1,5 +1,9 @@
 # EzOutfitter
 
+## v1.2.2
+
+- **Strip beside the character window can be clicked again.** Other addons' tabs on the character window were drawn over it and caught its clicks. The strip now sits on top, and if it covers those tabs, drag its gear button to move it; it keeps that spot beside the window. `/eo reset` puts it back.
+
 ## v1.2.1
 
 - Listed under **Roleplay** in the game's AddOns list, next to other roleplay addons.

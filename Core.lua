@@ -480,7 +480,7 @@ local HELP = {
     "/eo new - make a look from what you're wearing",
     "/eo check - is your target (or you) showing transmog?",
     "/eo icon - show or hide the launcher icon",
-    "/eo reset - reset the icon and palette positions",
+    "/eo reset - reset the icon, palette and strip positions",
     "Key bindings: Options > Keybindings > EzOutfitter",
 }
 
@@ -494,8 +494,9 @@ local COMMANDS = {
         Print(EzOutfitterDB.hideIcon and "Icon hidden. Use the key binding or /eo." or "Icon shown.")
     end,
     reset = function()
-        EzOutfitterDB.iconPos, EzOutfitterDB.palettePos = nil, nil
+        EzOutfitterDB.iconPos, EzOutfitterDB.palettePos, EzOutfitterDB.stripPos = nil, nil, nil
         ns.ApplyPositions()
+        ns.OnLooksChanged()
         Print("Positions reset.")
     end,
     help  = function()

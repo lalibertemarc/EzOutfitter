@@ -661,9 +661,17 @@ end
 -- Strip beside the character window. Placed on UIParent at the window's edge rather than
 -- anchored to it: anchoring secure buttons to the window would lock it in combat too.
 ---------------------------------------------------------------------------
+-- HIGH strata: the window is toplevel, so other addons' side tabs on it were drawn over the
+-- strip and took its clicks. Drag the gear button to move the strip if it covers them.
 local strip = CreateFrame("Frame", "EzOutfitterStrip", UIParent)
 strip:SetSize(STRIP_S, STRIP_S)
+strip:SetFrameStrata("HIGH")
+strip:SetMovable(true)
+strip:SetClampedToScreen(true)
 strip:Hide()
+
+-- Where the strip sits from the window's top right, in strip units.
+local STRIP_DX, STRIP_DY = 2, -30
 
 local stripButtons = {}
 for i = 1, ns.STRIP_COUNT do
@@ -684,7 +692,25 @@ stripOpen:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("EzOutfitter")
     GameTooltip:AddLine("Click: your looks, to add or edit them", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Drag: move the strip", 0.8, 0.8, 0.8)
     GameTooltip:Show()
+end)
+stripOpen:RegisterForDrag("LeftButton")
+stripOpen:SetScript("OnDragStart", function()
+    if InCombatLockdown() then return end
+    GameTooltip:Hide()
+    strip:StartMoving()
+end)
+-- Saved as an offset from the window, so the strip follows it.
+stripOpen:SetScript("OnDragStop", function()
+    strip:StopMovingOrSizing()
+    strip:SetUserPlaced(false)
+    local frame = CharacterFrame
+    if frame and frame:GetRight() and strip:GetLeft() then
+        local ratio = frame:GetEffectiveScale() / strip:GetEffectiveScale()
+        EzOutfitterDB.stripPos = { strip:GetLeft() - frame:GetRight() * ratio, strip:GetTop() - frame:GetTop() * ratio }
+    end
+    UpdateStrip()
 end)
 stripOpen:HookScript("OnLeave", HideTooltip)
 
@@ -700,8 +726,11 @@ function UpdateStrip()
     stripOpen:ClearAllPoints()
     stripOpen:SetPoint("TOPLEFT", 0, -n * (STRIP_S + STRIP_GAP))
     local ratio = frame:GetEffectiveScale() / strip:GetEffectiveScale()
+    local at = EzOutfitterDB.stripPos
+    local dx, dy = STRIP_DX, STRIP_DY
+    if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then dx, dy = at[1], at[2] end
     strip:ClearAllPoints()
-    strip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", frame:GetRight() * ratio + 2, frame:GetTop() * ratio - 30)
+    strip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", frame:GetRight() * ratio + dx, frame:GetTop() * ratio + dy)
     strip:Show()
 end
 

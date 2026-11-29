@@ -10,7 +10,7 @@ A **Look** combines three things:
 - a **transmog outfit** (or "don't change outfit", or "no outfit" to show your real gear),
 - an optional **/e line** sent when you change, e.g. *changes into travelling clothes.* (`%t` is your target's name).
 
-Open your Looks with the key binding, the launcher icon, `/eo`, or the gear button under the strip beside the character window (drag that gear button to move the strip).
+Open your Looks with the key binding, the launcher icon, `/eo`, or the gear tab under your Look tabs on the character window (drag that gear tab to move them).
 
 - **+ New look** starts from whatever you're wearing: your equipped set, your shown outfit, and a name taken from them.
 - **Click** a Look to wear it. The palette closes; **Shift-click** keeps it open.

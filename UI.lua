@@ -12,7 +12,6 @@ local BODY_TOP = -(PAD + HEAD_H + GAP)
 local ROW_H, ICON_S = 34, 28
 local FIELD_H, LABEL_H = 22, 16
 local PICK_ROW_H = 20
-local STRIP_S, STRIP_GAP = 30, 3
 local EDITOR_H, OPTIONS_H = 268, 290
 
 local WHITE = "Interface\\Buttons\\WHITE8x8"
@@ -155,14 +154,17 @@ local function PaintCooldown(b)
     end
 end
 
--- Icon, name, cooldown and the green border of the Look you're wearing. Visual only, so fine in combat.
+-- Icon, name, cooldown and the green border (strip: selected tab) of the Look you're wearing.
+-- Visual only, so fine in combat.
 local function Paint(b)
     local look = b.look
     if not look then return end
     PaintCooldown(b)
     local active = ns.IsActive(look)
     b.icon:SetTexture(ns.LookIcon(look))
-    if active then
+    if b.tab then
+        b.selected:SetShown(active)
+    elseif active then
         b:SetBackdropBorderColor(ACTIVE[1], ACTIVE[2], ACTIVE[3], 0.9)
     else
         b:SetBackdropBorderColor(1, 1, 1, b.name and 0.08 or 0.25)
@@ -658,61 +660,128 @@ function ns.OpenEditor(id, asCopy)
 end
 
 ---------------------------------------------------------------------------
--- Strip beside the character window. Placed on UIParent at the window's edge rather than
--- anchored to it: anchoring secure buttons to the window would lock it in combat too.
+-- Strip beside the character window: one side tab per Look, in Blizzard's own side-tab art,
+-- in a column right of the window's Character/Reputation/... tabs. Placed on UIParent beside them
+-- rather than anchored to them: anchoring secure buttons to the window would lock it in
+-- combat too.
 ---------------------------------------------------------------------------
--- HIGH strata: the window is toplevel, so other addons' side tabs on it were drawn over the
--- strip and took its clicks. Drag the gear button to move the strip if it covers them.
+-- Same art and spacing as Blizzard's side tabs (SidePanelTabButtonMixin, CharacterFrame.xml).
+local TAB_ART, TAB_GAP, TAB_ICON = "common-sidetab", 2, 50
+local TAB_ICON_X = -4 -- Camelot's tab art has more empty space on the right
+local MIN_SCALE = 0.6 -- a long strip shrinks to stay beside the window, down to this
+
+-- The tab art's visible size: full width, height without its 5 transparent pixels.
+local function TabSize()
+    local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(TAB_ART)
+    if info and info.width and info.height then return info.width, info.height - 5 end
+    return 56, 56
+end
+local TAB_W, TAB_H = TabSize()
+
+-- HIGH strata: the window is toplevel and its own tabs are drawn with it, so a strip at the
+-- normal layer went under them.
 local strip = CreateFrame("Frame", "EzOutfitterStrip", UIParent)
-strip:SetSize(STRIP_S, STRIP_S)
+strip:SetSize(TAB_W, TAB_H)
 strip:SetFrameStrata("HIGH")
 strip:SetMovable(true)
 strip:SetClampedToScreen(true)
 strip:Hide()
 
--- Where the strip sits from the window's top right, in strip units.
-local STRIP_DX, STRIP_DY = 2, -30
+-- Dresses a button as a side tab: tab art, masked icon, hover and selected art; the icon moves
+-- a pixel while pressed, as Blizzard's do.
+local function SideTab(b)
+    b:SetSize(TAB_W, TAB_H)
+    b.tab = true
+    local bg = b:CreateTexture(nil, "BACKGROUND")
+    bg:SetAtlas(TAB_ART, true)
+    bg:SetPoint("CENTER")
+    b.icon:ClearAllPoints()
+    b.icon:SetPoint("CENTER", TAB_ICON_X, 0)
+    b.icon:SetSize(TAB_ICON, TAB_ICON)
+    b.icon:SetTexCoord(0.03125, 0.96875, 0.03125, 0.96875)
+    local mask = b:CreateMaskTexture()
+    mask:SetAtlas("common-sidetab-mask", true)
+    mask:SetPoint("CENTER")
+    b.icon:AddMaskTexture(mask)
+    b.selected = b:CreateTexture(nil, "OVERLAY")
+    b.selected:SetAtlas("common-sidetab-selected", true)
+    b.selected:SetPoint("CENTER")
+    b.selected:Hide()
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAtlas("common-sidetab-hover", true)
+    hl:SetPoint("CENTER")
+    b:HookScript("OnMouseDown", function(self, button)
+        if button == "LeftButton" then self.icon:SetPoint("CENTER", TAB_ICON_X + 1, -1) end
+    end)
+    b:HookScript("OnMouseUp", function(self)
+        self.icon:SetPoint("CENTER", TAB_ICON_X, 0)
+    end)
+end
 
 local stripButtons = {}
 for i = 1, ns.STRIP_COUNT do
     local b = LookButton(strip, i)
-    b:SetSize(STRIP_S, STRIP_S)
-    b:SetPoint("TOPLEFT", 0, -(i - 1) * (STRIP_S + STRIP_GAP))
-    b:SetBackdrop(FLAT)
-    b:SetBackdropColor(0, 0, 0, 0.6)
-    b.icon:SetPoint("TOPLEFT", 1, -1)
-    b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    Hover(b, 0.15)
+    SideTab(b)
+    b:SetPoint("TOPLEFT", 0, -(i - 1) * (TAB_H + TAB_GAP))
     stripButtons[i] = b
 end
 
-local stripOpen = IconButton(strip, STRIP_S, 18, OPTIONS_ICON, 12)
+local stripOpen = CreateFrame("Button", nil, strip)
+stripOpen.icon = stripOpen:CreateTexture(nil, "ARTWORK")
+SideTab(stripOpen)
+stripOpen.icon:SetTexture(OPTIONS_ICON)
+stripOpen.icon:SetSize(24, 24)
+stripOpen.icon:SetTexCoord(0, 1, 0, 1)
 stripOpen:SetScript("OnClick", function() ns.TogglePalette() end)
-stripOpen:HookScript("OnEnter", function(self)
+stripOpen:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("EzOutfitter")
     GameTooltip:AddLine("Click: your looks, to add or edit them", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Drag: move the strip", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Drag: move these tabs", 0.8, 0.8, 0.8)
     GameTooltip:Show()
 end)
+stripOpen:SetScript("OnLeave", HideTooltip)
+
+-- Top left of the strip's default spot, in UIParent units: right of the window's own side
+-- tabs, level with the first, else where the first one would be (30 below the window's top
+-- right). Also gives the window's bottom, where the strip should end.
+local function StripSpot(frame)
+    local ui = UIParent:GetEffectiveScale()
+    local r = frame:GetEffectiveScale() / ui
+    local x, y = frame:GetRight() * r, (frame:GetTop() - 30) * r
+    local tabs = frame.ModeTabs and frame.ModeTabs.Tabs
+    if type(tabs) == "table" then
+        local right, top
+        for _, tab in ipairs(tabs) do
+            if tab:IsShown() and tab:GetRight() then
+                local tr = tab:GetEffectiveScale() / ui
+                right = math.max(right or 0, tab:GetRight() * tr)
+                top = math.max(top or 0, tab:GetTop() * tr)
+            end
+        end
+        if right then x, y = right, top end
+    end
+    return x, y, frame:GetBottom() * r
+end
+
 stripOpen:RegisterForDrag("LeftButton")
 stripOpen:SetScript("OnDragStart", function()
     if InCombatLockdown() then return end
     GameTooltip:Hide()
     strip:StartMoving()
 end)
--- Saved as an offset from the window, so the strip follows it.
+-- Saved as an offset from the default spot (UIParent units), so the strip follows the window.
 stripOpen:SetScript("OnDragStop", function()
     strip:StopMovingOrSizing()
     strip:SetUserPlaced(false)
     local frame = CharacterFrame
     if frame and frame:GetRight() and strip:GetLeft() then
-        local ratio = frame:GetEffectiveScale() / strip:GetEffectiveScale()
-        EzOutfitterDB.stripPos = { strip:GetLeft() - frame:GetRight() * ratio, strip:GetTop() - frame:GetTop() * ratio }
+        local x, y = StripSpot(frame)
+        local s = strip:GetScale()
+        EzOutfitterDB.tabsPos = { strip:GetLeft() * s - x, strip:GetTop() * s - y }
     end
     UpdateStrip()
 end)
-stripOpen:HookScript("OnLeave", HideTooltip)
 
 -- Arms, places and shows the strip while the character window is open. Out of combat only.
 function UpdateStrip()
@@ -724,13 +793,19 @@ function UpdateStrip()
     ArmAll(stripButtons)
     local n = math.min(#EzOutfitterDB.looks, ns.STRIP_COUNT)
     stripOpen:ClearAllPoints()
-    stripOpen:SetPoint("TOPLEFT", 0, -n * (STRIP_S + STRIP_GAP))
-    local ratio = frame:GetEffectiveScale() / strip:GetEffectiveScale()
-    local at = EzOutfitterDB.stripPos
-    local dx, dy = STRIP_DX, STRIP_DY
-    if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then dx, dy = at[1], at[2] end
+    stripOpen:SetPoint("TOPLEFT", 0, -n * (TAB_H + TAB_GAP))
+    local x, y, bottom = StripSpot(frame)
+    EzOutfitterDB.stripPos = nil -- 1.2.2's, measured from the window's corner
+    local at = EzOutfitterDB.tabsPos
+    local moved = type(at) == "table" and tonumber(at[1]) and tonumber(at[2])
+    if moved then x, y = x + at[1], y + at[2] end
+    -- Shrink a long strip so it ends with the window (unless you moved it).
+    local need = (n + 1) * (TAB_H + TAB_GAP) - TAB_GAP
+    local scale = 1
+    if not moved and y - bottom < need then scale = math.max(MIN_SCALE, (y - bottom) / need) end
+    strip:SetScale(scale)
     strip:ClearAllPoints()
-    strip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", frame:GetRight() * ratio + dx, frame:GetTop() * ratio + dy)
+    strip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
     strip:Show()
 end
 

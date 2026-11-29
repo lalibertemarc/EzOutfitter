@@ -494,7 +494,7 @@ local COMMANDS = {
         Print(EzOutfitterDB.hideIcon and "Icon hidden. Use the key binding or /eo." or "Icon shown.")
     end,
     reset = function()
-        EzOutfitterDB.iconPos, EzOutfitterDB.palettePos, EzOutfitterDB.stripPos = nil, nil, nil
+        EzOutfitterDB.iconPos, EzOutfitterDB.palettePos, EzOutfitterDB.tabsPos = nil, nil, nil
         ns.ApplyPositions()
         ns.OnLooksChanged()
         Print("Positions reset.")

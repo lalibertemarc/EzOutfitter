@@ -1,5 +1,10 @@
 # EzOutfitter
 
+## v1.2.3
+
+- **Look tabs on the character window.** The strip of Looks beside the character window sat right where the window's own Character, Reputation and Skills tabs are: before 1.2.2 those tabs caught its clicks, and 1.2.2 covered them instead. Your Looks are now side tabs in the same style, in a column just right of the game's own, with the one you're wearing lit up. A long list shrinks to stay beside the window.
+- **Move them.** If another addon's tabs are in the way, drag the gear tab at the bottom to move your Looks (this replaces 1.2.2's strip dragging, so a strip you moved goes back to its place once). They keep that spot next to the window, and `/eo reset` puts them back.
+
 ## v1.2.2
 
 - **Strip beside the character window can be clicked again.** Other addons' tabs on the character window were drawn over it and caught its clicks. The strip now sits on top, and if it covers those tabs, drag its gear button to move it; it keeps that spot beside the window. `/eo reset` puts it back.

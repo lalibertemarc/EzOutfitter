@@ -1,5 +1,9 @@
 # EzOutfitter
 
+## v1.2.4
+
+- **Look tabs follow the character window.** When another window opened beside it (the guild window, for one) and the character window slid over, your Look tabs stayed behind. They now move with it.
+
 ## v1.2.3
 
 - **Look tabs on the character window.** The strip of Looks beside the character window sat right where the window's own Character, Reputation and Skills tabs are: before 1.2.2 those tabs caught its clicks, and 1.2.2 covered them instead. Your Looks are now side tabs in the same style, in a column just right of the game's own, with the one you're wearing lit up. A long list shrinks to stay beside the window.

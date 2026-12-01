@@ -768,11 +768,13 @@ stripOpen:RegisterForDrag("LeftButton")
 stripOpen:SetScript("OnDragStart", function()
     if InCombatLockdown() then return end
     GameTooltip:Hide()
+    strip.moving = true
     strip:StartMoving()
 end)
 -- Saved as an offset from the default spot (UIParent units), so the strip follows the window.
 stripOpen:SetScript("OnDragStop", function()
     strip:StopMovingOrSizing()
+    strip.moving = nil
     strip:SetUserPlaced(false)
     local frame = CharacterFrame
     if frame and frame:GetRight() and strip:GetLeft() then
@@ -813,6 +815,19 @@ end
 local function UpdateStripSoon()
     C_Timer.After(0, UpdateStrip)
 end
+
+-- Blizzard's panel manager slides the window over when another panel opens beside it (guild,
+-- spellbook...) and no event says so: while the strip shows, follow the window's corner.
+local seenLeft, seenTop
+strip:SetScript("OnUpdate", function()
+    local frame = CharacterFrame
+    local left, top = frame and frame:GetLeft(), frame and frame:GetTop()
+    if not (left and top) or (left == seenLeft and top == seenTop) then return end
+    local first = seenLeft == nil
+    seenLeft, seenTop = left, top
+    if not first and not strip.moving and not InCombatLockdown() then UpdateStrip() end
+end)
+strip:SetScript("OnHide", function() seenLeft, seenTop = nil, nil end)
 
 ---------------------------------------------------------------------------
 -- Launcher icon

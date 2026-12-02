@@ -1,5 +1,9 @@
 # EzOutfitter
 
+## v1.3.0
+
+- **Keep your Looks on screen.** A new option, "Open at login and keep it open" (gear button in the palette, or right-click the launcher icon), opens the palette every time you log in and leaves it up: it stays after you change Look, Esc no longer closes it, and it comes back after combat. Click the launcher icon or type `/eo` to put it away until your next login. Thanks for the suggestion!
+
 ## v1.2.4
 
 - **Look tabs follow the character window.** When another window opened beside it (the guild window, for one) and the character window slid over, your Look tabs stayed behind. They now move with it.

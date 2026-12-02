@@ -12,7 +12,7 @@ local BODY_TOP = -(PAD + HEAD_H + GAP)
 local ROW_H, ICON_S = 34, 28
 local FIELD_H, LABEL_H = 22, 16
 local PICK_ROW_H = 20
-local EDITOR_H, OPTIONS_H = 268, 290
+local EDITOR_H, OPTIONS_H = 268, 312
 
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
@@ -212,7 +212,14 @@ palette:SetFrameStrata("DIALOG")
 palette:EnableMouse(true)
 Movable(palette, "palettePos")
 palette:Hide()
-tinsert(UISpecialFrames, "EzOutfitterPalette") -- Esc closes it
+
+-- Esc closes it, unless it's set to stay open (Esc would then shut it on every press).
+local function UpdateEscape()
+    for i = #UISpecialFrames, 1, -1 do
+        if UISpecialFrames[i] == "EzOutfitterPalette" then table.remove(UISpecialFrames, i) end
+    end
+    if not EzOutfitterDB.alwaysOpen then tinsert(UISpecialFrames, "EzOutfitterPalette") end
+end
 
 local mode = "list" -- "list" | "editor" | "options"
 local SetMode, OpenEditor -- defined below
@@ -580,6 +587,9 @@ Check("Show looks beside the character window",
 Check("Keep this palette open after changing",
     function() return EzOutfitterDB.keepOpen end,
     function(v) EzOutfitterDB.keepOpen = v end)
+Check("Open at login and keep it open",
+    function() return EzOutfitterDB.alwaysOpen end,
+    function(v) EzOutfitterDB.alwaysOpen = v; UpdateEscape() end)
 
 local notes = Text(options, "GameFontDisableSmall")
 notes:SetPoint("TOPLEFT", 0, -#checks * 22 - 8)
@@ -877,9 +887,15 @@ end
 ---------------------------------------------------------------------------
 -- Hooks from Core
 ---------------------------------------------------------------------------
+local reopen -- the palette was open when combat closed it
+
 function ns.InitUI()
     ns.ApplyPositions()
     ns.UpdateIcon()
+    UpdateEscape()
+    if EzOutfitterDB.alwaysOpen then
+        if InCombatLockdown() then reopen = true else palette:Show() end
+    end
     if CharacterFrame then
         CharacterFrame:HookScript("OnShow", UpdateStripSoon)
         CharacterFrame:HookScript("OnHide", UpdateStripSoon)
@@ -914,7 +930,8 @@ end
 
 -- After a Look's click: the palette closes unless kept open.
 function ns.OnSwapped(keepOpen)
-    if palette:IsShown() and mode == "list" and not (keepOpen or EzOutfitterDB.keepOpen) then palette:Hide() end
+    local db = EzOutfitterDB
+    if palette:IsShown() and mode == "list" and not (keepOpen or db.keepOpen or db.alwaysOpen) then palette:Hide() end
 end
 
 -- Right-click on a Look: edit it, with Ctrl edit a copy of it, or with Shift move it up.
@@ -923,12 +940,16 @@ function ns.OnLookRightClick(look)
     ns.OpenEditor(look.id, IsControlKeyDown())
 end
 
--- Combat starting: close what holds secure buttons while that's still allowed. Ending: bring the strip back.
+-- Combat starting: close what holds secure buttons while that's still allowed. Ending: bring the
+-- strip back, and the palette too when it's set to always show and was open.
 function ns.OnCombat(starting)
     if starting then
+        reopen = reopen or palette:IsShown()
         palette:Hide()
         strip:Hide()
     else
+        if reopen and EzOutfitterDB.alwaysOpen then palette:Show() end
+        reopen = nil
         UpdateStrip()
     end
 end

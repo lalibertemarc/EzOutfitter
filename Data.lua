@@ -20,6 +20,7 @@ ns.DEFAULTS = {
     hideIcon = false,
     showStrip = true,
     keepOpen = false,
+    alwaysOpen = false,
 }
 
 ns.COLORS = {

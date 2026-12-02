@@ -16,7 +16,7 @@ Open your Looks with the key binding, the launcher icon, `/eo`, or the gear tab 
 - **Click** a Look to wear it. The palette closes; **Shift-click** keeps it open.
 - **Right-click** edits it; **Ctrl-right-click** (or **Copy** in the editor) starts a new Look from a copy of it; **Shift-right-click** moves it up the list.
 - The Look you're wearing has a green border.
-- The gear button (or right-clicking the launcher icon) opens the options: show or hide the launcher icon and the character-window strip, and keep the palette open after changing.
+- The gear button (or right-clicking the launcher icon) opens the options: show or hide the launcher icon and the character-window strip, keep the palette open after changing, or **open it at login and keep it open**. Kept open, it stays up after a Look, Esc leaves it alone, and it comes back after combat; the launcher icon or `/eo` still closes it until your next login.
 
 ## Key bindings
 
